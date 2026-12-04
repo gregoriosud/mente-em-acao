@@ -1,0 +1,31 @@
+require("dotenv").config();
+
+const app = require("./app");
+const sequelize = require("./config/database");
+
+// Carrega os models e relacionamentos
+require("./models");
+
+const PORT = process.env.PORT || 3000;
+
+async function iniciarServidor() {
+  try {
+    // Sincroniza as tabelas com o PostgreSQL automaticamente
+    await sequelize.sync({ force: false });
+    // Atualiza bancos existentes e garante unicidade do identificador do Google.
+    await sequelize.query('ALTER TABLE "Tb_Usuario" ALTER COLUMN senha DROP NOT NULL');
+    await sequelize.query('ALTER TABLE "Tb_Usuario" ADD COLUMN IF NOT EXISTS google_sub VARCHAR(255)');
+    await sequelize.query('CREATE UNIQUE INDEX IF NOT EXISTS "Tb_Usuario_google_sub_unique" ON "Tb_Usuario" (google_sub)');
+    await sequelize.query('ALTER TABLE "Tb_Usuario" ADD COLUMN IF NOT EXISTS reset_password_token_hash VARCHAR(64)');
+    await sequelize.query('ALTER TABLE "Tb_Usuario" ADD COLUMN IF NOT EXISTS reset_password_expires_at TIMESTAMP WITH TIME ZONE');
+    console.log("Banco de dados sincronizado e conectado com sucesso!");
+
+    app.listen(PORT, "0.0.0.0", () => {
+      console.log(`Servidor rodando em 0.0.0.0:${PORT}`);
+    });
+  } catch (erro) {
+    console.error("Erro ao conectar no banco de dados:", erro);
+  }
+}
+
+iniciarServidor();
