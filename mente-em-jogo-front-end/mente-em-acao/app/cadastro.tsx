@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
+import * as ImagePicker from 'expo-image-picker';
 import BrandLogo from '../components/BrandLogo';
 import { 
   StyleSheet, 
@@ -27,11 +28,34 @@ export default function CadastroScreen() {
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [confirmarSenha, setConfirmarSenha] = useState('');
+  const [foto, setFoto] = useState<ImagePicker.ImagePickerAsset | null>(null);
   const [campoAtivo, setCampoAtivo] = useState('');
   
   const [mensagemErro, setMensagemErro] = useState('');
   const [mensagemSucesso, setMensagemSucesso] = useState('');
   const [carregando, setCarregando] = useState(false);
+
+  const escolherFoto = async () => {
+    if (Platform.OS !== 'web') {
+      const permissao = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permissao.granted) {
+        setMensagemErro('Permita o acesso às fotos para escolher uma imagem de perfil.');
+        return;
+      }
+    }
+
+    const resultado = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.8,
+    });
+
+    if (!resultado.canceled) {
+      setFoto(resultado.assets[0]);
+      setMensagemErro('');
+    }
+  };
 
   const fazerCadastro = async () => {
     setMensagemErro('');
@@ -42,8 +66,8 @@ export default function CadastroScreen() {
     const senhaFormatada = senha.trim();
     const confirmarSenhaFormatada = confirmarSenha.trim();
 
-    if (!nomeFormatado || !emailFormatado || !senhaFormatada || !confirmarSenhaFormatada) { 
-      setMensagemErro('Por favor, preencha todos os campos.'); 
+    if (!nomeFormatado || !emailFormatado || !senhaFormatada || !confirmarSenhaFormatada || !foto) { 
+      setMensagemErro('Preencha todos os campos e escolha uma foto de perfil.'); 
       return; 
     }
 
@@ -55,18 +79,25 @@ export default function CadastroScreen() {
     try {
       setCarregando(true);
 
-      // Chamada HTTP para o Backend Node.js
+      const formulario = new FormData();
+      formulario.append('nome', nomeFormatado);
+      formulario.append('email', emailFormatado);
+      formulario.append('senha', senhaFormatada);
+      formulario.append('tipoUsuario', '2');
+
+      if (Platform.OS === 'web' && foto.file) {
+        formulario.append('foto', foto.file, foto.fileName || 'foto-perfil.jpg');
+      } else {
+        formulario.append('foto', {
+          uri: foto.uri,
+          name: foto.fileName || 'foto-perfil.jpg',
+          type: foto.mimeType || 'image/jpeg',
+        } as unknown as Blob);
+      }
+
       const resposta = await fetch(`${API_URL}/usuarios`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          nome: nomeFormatado,
-          email: emailFormatado,
-          senha: senhaFormatada,
-          tipoUsuario: 2, // 2 = Paciente/Jogador
-        }),
+        body: formulario,
       });
 
       const dados = await resposta.json();
@@ -123,6 +154,15 @@ export default function CadastroScreen() {
 
               {/* Formulário com Fundo Branco Forte e Nitidez */}
               <View style={styles.form}>
+                <TouchableOpacity style={styles.photoPicker} onPress={escolherFoto} activeOpacity={0.8}>
+                  {foto ? (
+                    <Image source={{ uri: foto.uri }} style={styles.photoPreview} />
+                  ) : (
+                    <View style={styles.photoPlaceholder}><Text style={styles.photoPlaceholderText}>+</Text></View>
+                  )}
+                  <Text style={styles.photoPickerText}>{foto ? 'TROCAR FOTO' : 'ADICIONAR FOTO DE PERFIL'}</Text>
+                </TouchableOpacity>
+
                 <TextInput 
                   style={[styles.input, campoAtivo === 'nome' && styles.inputAtivo]} 
                   placeholder="Seu Nome" 
@@ -295,6 +335,41 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 3,
   }, 
+  photoPicker: {
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  photoPreview: {
+    width: 92,
+    height: 92,
+    borderRadius: 46,
+    borderWidth: 3,
+    borderColor: '#FFFFFF',
+  },
+  photoPlaceholder: {
+    width: 92,
+    height: 92,
+    borderRadius: 46,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: '#FFFFFF',
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  photoPlaceholderText: {
+    color: '#FFFFFF',
+    fontSize: 42,
+    fontWeight: '300',
+    lineHeight: 48,
+  },
+  photoPickerText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 0.7,
+    marginTop: 8,
+  },
   inputAtivo: { 
     borderColor: '#4A61D8', 
     borderWidth: 3,

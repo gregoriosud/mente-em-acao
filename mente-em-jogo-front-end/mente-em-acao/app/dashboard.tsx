@@ -226,7 +226,7 @@ const styles = StyleSheet.create({
   },
   topBar: {
     width: '100%',
-    alignItems: 'flex-end',
+    alignItems: 'flex-start',
     paddingHorizontal: '6%',
     paddingTop: 10,
     paddingBottom: 4,

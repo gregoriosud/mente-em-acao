@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import AvatarGlobal from '../components/AvatarGlobal';
 
 export default function RootLayout() {
   return (
@@ -14,6 +15,7 @@ export default function RootLayout() {
         <Stack.Screen name="redefinir-senha" />
         <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
       </Stack>
+      <AvatarGlobal />
       <StatusBar style="light" />
     </SafeAreaProvider>
   );
