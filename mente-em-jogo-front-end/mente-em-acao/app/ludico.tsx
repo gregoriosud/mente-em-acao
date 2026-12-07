@@ -1,19 +1,22 @@
 // 1. IMPORTAÇÕES DE BIBLIOTECAS E COMPONENTES DO REACT NATIVE E EXPO
 import { API_URL } from '../config/api';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router'; // Sistema de roteamento do Expo
 import AsyncStorage from '@react-native-async-storage/async-storage'; // Leitura do Token JWT de autenticação
+import BrandLogo from '../components/BrandLogo';
 import {
   StyleSheet,
   Text,
   View,
   TouchableOpacity,
-  SafeAreaView,
   StatusBar,
   ScrollView,
   Platform,
   Dimensions,
-  ActivityIndicator
+  ActivityIndicator,
+  Animated,
 } from 'react-native';
 
 // Cálculo de fontes responsivas
@@ -339,6 +342,7 @@ function getDesafiosDoDia(): DesafioLudico[] {
 
 // 5. COMPONENTE PRINCIPAL DE TELA DO EXPO
 export default function LudicoScreen() {
+  const cardAnim = useRef(new Animated.Value(0)).current;
   const [desafios, setDesafios] = useState<DesafioLudico[]>([]);
   const [etapaAtual, setEtapaAtual] = useState(0);
   const [mostrandoRecompensa, setMostrandoRecompensa] = useState(false);
@@ -348,6 +352,14 @@ export default function LudicoScreen() {
   useEffect(() => {
     setDesafios(getDesafiosDoDia());
   }, []);
+
+  useEffect(() => {
+    cardAnim.stopAnimation();
+    cardAnim.setValue(0);
+    const animation = Animated.timing(cardAnim, { toValue: 1, duration: 260, useNativeDriver: true });
+    animation.start();
+    return () => animation.stop();
+  }, [etapaAtual, mostrandoRecompensa, cardAnim]);
 
   if (desafios.length === 0) return null;
 
@@ -427,6 +439,11 @@ export default function LudicoScreen() {
   // 8. RENDERIZAÇÃO DA INTERFACE VISUAL (JSX)
   return (
     <View style={styles.container}>
+      <LinearGradient
+        colors={['#E06D53', '#C95742', '#9E3A24']}
+        locations={[0, 0.5, 1]}
+        style={StyleSheet.absoluteFillObject}
+      />
       <StatusBar barStyle="light-content" backgroundColor="#E06D53" translucent={false} />
 
       <SafeAreaView style={styles.safeArea}>
@@ -435,6 +452,8 @@ export default function LudicoScreen() {
           <TouchableOpacity style={styles.btnVoltar} onPress={() => router.back()}>
             <Text style={styles.btnVoltarText}>‹ Voltar</Text>
           </TouchableOpacity>
+
+          <BrandLogo size={50} />
 
           {!finalizado && (
             <View style={styles.contadorPill}>
@@ -452,7 +471,7 @@ export default function LudicoScreen() {
           {!finalizado && desafio ? (
             !mostrandoRecompensa ? (
               /* CARD DE EXIBIÇÃO DA ATIVIDADE LÚDICA */
-              <View style={styles.contentWrapper}>
+              <Animated.View style={[styles.contentWrapper, { opacity: cardAnim, transform: [{ translateY: cardAnim.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }, { scale: cardAnim.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] }) }] }]}>
                 <View style={styles.header}>
                   <Text style={styles.iconePrincipal}>{desafio.icone}</Text>
                   <Text style={styles.title}>{desafio.titulo}</Text>
@@ -465,6 +484,7 @@ export default function LudicoScreen() {
                     activeOpacity={0.8} 
                     onPress={concluirDesafio}
                   >
+                    <LinearGradient colors={['#E06D53', '#9E3A24']} style={styles.actionGradient} pointerEvents="none" />
                     <Text style={styles.btnAcaoText}>Fiz e me diverti! ✨</Text>
                   </TouchableOpacity>
 
@@ -476,10 +496,10 @@ export default function LudicoScreen() {
                     <Text style={styles.btnPularText}>Pular brincadeira ›</Text>
                   </TouchableOpacity>
                 </View>
-              </View>
+              </Animated.View>
             ) : (
               /* CARD DE RECOMPENSA E PONTUAÇÃO */
-              <View style={styles.contentWrapper}>
+              <Animated.View style={[styles.contentWrapper, { opacity: cardAnim, transform: [{ translateY: cardAnim.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }, { scale: cardAnim.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] }) }] }]}>
                 <View style={styles.feedbackBox}>
                   <Text style={styles.iconeRecompensa}>🎨</Text>
                   <Text style={styles.feedbackTitulo}>Sensacional!</Text>
@@ -497,6 +517,7 @@ export default function LudicoScreen() {
                     onPress={irParaProximo}
                     disabled={carregando}
                   >
+                    <LinearGradient colors={['#FFEAA7', '#FFD166']} style={styles.rewardGradient} pointerEvents="none" />
                     {carregando ? (
                       <ActivityIndicator color="#9E3A24" />
                     ) : (
@@ -506,11 +527,11 @@ export default function LudicoScreen() {
                     )}
                   </TouchableOpacity>
                 </View>
-              </View>
+              </Animated.View>
             )
           ) : (
             /* TELA FINAL DE AGRADECIMENTO E CONCLUSÃO */
-            <View style={styles.contentWrapper}>
+            <Animated.View style={[styles.contentWrapper, { opacity: cardAnim, transform: [{ translateY: cardAnim.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }, { scale: cardAnim.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] }) }] }]}>
               <View style={styles.feedbackBox}>
                 <Text style={{ fontSize: 56, marginBottom: 15 }}>🎈</Text>
                 <Text style={styles.title}>Dia Muito Mais Leve!</Text>
@@ -523,10 +544,11 @@ export default function LudicoScreen() {
                   activeOpacity={0.8}
                   onPress={() => router.replace('/dashboard')}
                 >
+                  <LinearGradient colors={['#E06D53', '#9E3A24']} style={styles.actionGradient} pointerEvents="none" />
                   <Text style={styles.btnAcaoText}>Voltar ao Dashboard</Text>
                 </TouchableOpacity>
               </View>
-            </View>
+            </Animated.View>
           )}
         </ScrollView>
       </SafeAreaView>
@@ -540,9 +562,9 @@ const styles = StyleSheet.create({
     flex: 1, 
     backgroundColor: '#E06D53', 
   },
-  safeArea: { 
-    flex: 1, 
-  },
+  safeArea: {
+    flex: 1,
+      },
   scrollContent: { 
     flexGrow: 1, 
     justifyContent: 'center', 
@@ -555,7 +577,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: '5%',
-    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 12) : 10,
+    paddingTop: 10,
     paddingBottom: 10,
   },
   btnVoltar: {
@@ -563,6 +585,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 20,
+    borderWidth: 2,
+    borderColor: 'rgba(255,255,255,0.65)',
   },
   btnVoltarText: { 
     color: '#FFF', 
@@ -574,6 +598,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 6,
     borderRadius: 20,
+    borderWidth: 2,
+    borderColor: '#FFEAA7',
   },
   contadorTexto: {
     color: '#FFF',
@@ -585,6 +611,16 @@ const styles = StyleSheet.create({
     maxWidth: 400,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: 'rgba(158, 58, 36, 0.34)',
+    borderWidth: 3,
+    borderColor: '#FFEAA7',
+    borderRadius: 30,
+    padding: 22,
+    shadowColor: '#FFEAA7',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.24,
+    shadowRadius: 14,
+    elevation: 8,
   },
   header: {
     alignItems: 'center',
@@ -594,6 +630,12 @@ const styles = StyleSheet.create({
   iconePrincipal: {
     fontSize: 50,
     marginBottom: 8,
+    padding: 12,
+    overflow: 'hidden',
+    borderRadius: 28,
+    borderWidth: 2.5,
+    borderColor: 'rgba(255,234,167,0.75)',
+    backgroundColor: 'rgba(255,234,167,0.14)',
   },
   title: {
     fontSize: Math.min(responsiveFontSize(26), 28),
@@ -619,6 +661,9 @@ const styles = StyleSheet.create({
     maxWidth: 290,
     paddingVertical: 16,
     borderRadius: 32,
+    borderWidth: 3,
+    borderColor: '#FFEAA7',
+    overflow: 'hidden',
     alignItems: 'center',
     shadowColor: '#5C1D0F',
     shadowOffset: { width: 0, height: 4 },
@@ -670,7 +715,7 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     paddingHorizontal: 20,
     borderRadius: 20,
-    borderWidth: 1.5,
+    borderWidth: 2.5,
     borderColor: '#FFEAA7',
     marginBottom: 28,
   },
@@ -685,12 +730,25 @@ const styles = StyleSheet.create({
     maxWidth: 290,
     paddingVertical: 16,
     borderRadius: 32,
+    borderWidth: 3,
+    borderColor: '#FFFFFF',
+    overflow: 'hidden',
     alignItems: 'center',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 5,
     elevation: 6,
+  },
+  actionGradient: {
+    ...StyleSheet.absoluteFillObject,
+    top: 3, left: 3, right: 3, bottom: 3,
+    borderRadius: 29,
+  },
+  rewardGradient: {
+    ...StyleSheet.absoluteFillObject,
+    top: 3, left: 3, right: 3, bottom: 3,
+    borderRadius: 29,
   },
   btnContinuarText: {
     color: '#9E3A24',

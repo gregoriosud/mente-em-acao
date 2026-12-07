@@ -1,21 +1,24 @@
 // 1. IMPORTAÇÕES DE BIBLIOTECAS E COMPONENTES DO REACT NATIVE E EXPO
 import { API_URL } from '../config/api';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router'; // Sistema de navegação e roteamento do Expo
 import AsyncStorage from '@react-native-async-storage/async-storage'; // Armazenamento local para chave/valor (Token JWT)
+import BrandLogo from '../components/BrandLogo';
 import {
   StyleSheet,
   Text,
   View,
   TouchableOpacity,
-  SafeAreaView,
   StatusBar,
   TextInput,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
   Dimensions,
-  ActivityIndicator
+  ActivityIndicator,
+  Animated,
 } from 'react-native';
 
 // Cálculo de dimensões responsivas para texto com base na largura da tela
@@ -377,6 +380,7 @@ function getDesafiosDoDia(): DesafioLogico[] {
 
 // 5. COMPONENTE PRINCIPAL DA TELA DO EXPO
 export default function LogicoScreen() {
+  const cardAnim = useRef(new Animated.Value(0)).current;
   const [desafios, setDesafios] = useState<DesafioLogico[]>([]);
   const [etapaAtual, setEtapaAtual] = useState(0);
   const [mostrandoRecompensa, setMostrandoRecompensa] = useState(false);
@@ -388,6 +392,14 @@ export default function LogicoScreen() {
   useEffect(() => {
     setDesafios(getDesafiosDoDia());
   }, []);
+
+  useEffect(() => {
+    cardAnim.stopAnimation();
+    cardAnim.setValue(0);
+    const animation = Animated.timing(cardAnim, { toValue: 1, duration: 260, useNativeDriver: true });
+    animation.start();
+    return () => animation.stop();
+  }, [etapaAtual, mostrandoRecompensa, cardAnim]);
 
   if (desafios.length === 0) return null;
 
@@ -482,6 +494,11 @@ export default function LogicoScreen() {
   // 8. RENDERIZAÇÃO DA INTERFACE (JSX)
   return (
     <View style={styles.container}>
+      <LinearGradient
+        colors={['#4A61D8', '#4A5EC4', '#303E8F']}
+        locations={[0, 0.5, 1]}
+        style={StyleSheet.absoluteFillObject}
+      />
       <StatusBar barStyle="light-content" backgroundColor="#4A5EC4" translucent={false} />
 
       <SafeAreaView style={styles.safeArea}>
@@ -490,6 +507,8 @@ export default function LogicoScreen() {
           <TouchableOpacity style={styles.btnVoltar} onPress={() => router.back()}>
             <Text style={styles.btnVoltarText}>‹ Voltar</Text>
           </TouchableOpacity>
+
+          <BrandLogo size={50} />
 
           {!finalizado && (
             <View style={styles.contadorPill}>
@@ -512,7 +531,7 @@ export default function LogicoScreen() {
             {!finalizado && desafio ? (
               !mostrandoRecompensa ? (
                 /* INTERFACE DO DESAFIO ATIVO */
-                <View style={styles.contentWrapper}>
+                <Animated.View style={[styles.contentWrapper, { opacity: cardAnim, transform: [{ translateY: cardAnim.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }, { scale: cardAnim.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] }) }] }]}>
                   <View style={styles.header}>
                     <Text style={styles.iconePrincipal}>{desafio.icone}</Text>
                     <Text style={styles.title}>{desafio.titulo}</Text>
@@ -545,6 +564,7 @@ export default function LogicoScreen() {
                       activeOpacity={0.8} 
                       onPress={concluirDesafio}
                     >
+                      <LinearGradient colors={['#4A5EC4', '#303E8F']} style={styles.actionGradient} pointerEvents="none" />
                       <Text style={styles.btnAcaoText}>
                         {desafio.respostasAceitas ? 'Verificar Resposta' : 'Resolvido!'}
                       </Text>
@@ -558,10 +578,10 @@ export default function LogicoScreen() {
                       <Text style={styles.btnPularText}>Pular este desafio ›</Text>
                     </TouchableOpacity>
                   </View>
-                </View>
+                </Animated.View>
               ) : (
                 /* INTERFACE DE RECOMPENSA E FEEDBACK */
-                <View style={styles.contentWrapper}>
+                <Animated.View style={[styles.contentWrapper, { opacity: cardAnim, transform: [{ translateY: cardAnim.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }, { scale: cardAnim.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] }) }] }]}>
                   <View style={styles.feedbackBox}>
                     <Text style={styles.iconeRecompensa}>⚡</Text>
                     <Text style={styles.feedbackTitulo}>Brilhante!</Text>
@@ -579,6 +599,7 @@ export default function LogicoScreen() {
                       onPress={irParaProximo}
                       disabled={carregando}
                     >
+                      <LinearGradient colors={['#FFD700', '#FFEAA7']} style={styles.rewardGradient} pointerEvents="none" />
                       {carregando ? (
                         <ActivityIndicator color="#303E8F" />
                       ) : (
@@ -588,11 +609,11 @@ export default function LogicoScreen() {
                       )}
                     </TouchableOpacity>
                   </View>
-                </View>
+                </Animated.View>
               )
             ) : (
               /* TELA DE CONCLUSÃO DOS DESAFIOS DO DIA */
-              <View style={styles.contentWrapper}>
+              <Animated.View style={[styles.contentWrapper, { opacity: cardAnim, transform: [{ translateY: cardAnim.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }, { scale: cardAnim.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] }) }] }]}>
                 <View style={styles.feedbackBox}>
                   <Text style={{ fontSize: 56, marginBottom: 15 }}>🧠</Text>
                   <Text style={styles.title}>Mente Afiada!</Text>
@@ -605,10 +626,11 @@ export default function LogicoScreen() {
                     activeOpacity={0.8}
                     onPress={() => router.replace('/dashboard')}
                   >
+                    <LinearGradient colors={['#4A5EC4', '#303E8F']} style={styles.actionGradient} pointerEvents="none" />
                     <Text style={styles.btnAcaoText}>Voltar ao Dashboard</Text>
                   </TouchableOpacity>
                 </View>
-              </View>
+              </Animated.View>
             )}
           </ScrollView>
         </KeyboardAvoidingView>
@@ -623,9 +645,9 @@ const styles = StyleSheet.create({
     flex: 1, 
     backgroundColor: '#4A5EC4', 
   },
-  safeArea: { 
-    flex: 1, 
-  },
+  safeArea: {
+    flex: 1,
+      },
   keyboardContainer: { 
     flex: 1, 
   },
@@ -641,7 +663,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: '5%',
-    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 12) : 10,
+    paddingTop: 10,
     paddingBottom: 10,
   },
   btnVoltar: {
@@ -649,6 +671,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 20,
+    borderWidth: 2,
+    borderColor: 'rgba(255,255,255,0.65)',
   },
   btnVoltarText: { 
     color: '#FFF', 
@@ -660,6 +684,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 6,
     borderRadius: 20,
+    borderWidth: 2,
+    borderColor: '#FFD700',
   },
   contadorTexto: {
     color: '#FFF',
@@ -671,6 +697,16 @@ const styles = StyleSheet.create({
     maxWidth: 400,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: 'rgba(48, 62, 143, 0.38)',
+    borderWidth: 3,
+    borderColor: '#FFD700',
+    borderRadius: 30,
+    padding: 22,
+    shadowColor: '#FFD700',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.22,
+    shadowRadius: 14,
+    elevation: 8,
   },
   header: {
     alignItems: 'center',
@@ -680,6 +716,12 @@ const styles = StyleSheet.create({
   iconePrincipal: {
     fontSize: 48,
     marginBottom: 8,
+    padding: 12,
+    overflow: 'hidden',
+    borderRadius: 28,
+    borderWidth: 2.5,
+    borderColor: 'rgba(255,215,0,0.75)',
+    backgroundColor: 'rgba(255,215,0,0.13)',
   },
   title: {
     fontSize: Math.min(responsiveFontSize(26), 28),
@@ -710,7 +752,7 @@ const styles = StyleSheet.create({
     height: 54,
     backgroundColor: 'rgba(255,255,255,0.18)',
     borderRadius: 25,
-    borderWidth: 1.5,
+    borderWidth: 2.5,
     borderColor: 'rgba(255,255,255,0.4)',
     color: '#FFF',
     fontSize: 17,
@@ -730,6 +772,9 @@ const styles = StyleSheet.create({
     maxWidth: 290,
     paddingVertical: 16,
     borderRadius: 32,
+    borderWidth: 3,
+    borderColor: '#FFD700',
+    overflow: 'hidden',
     alignItems: 'center',
     shadowColor: '#1E275E',
     shadowOffset: { width: 0, height: 4 },
@@ -781,7 +826,7 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     paddingHorizontal: 20,
     borderRadius: 20,
-    borderWidth: 1.5,
+    borderWidth: 2.5,
     borderColor: '#FFD700',
     marginBottom: 28,
   },
@@ -796,12 +841,25 @@ const styles = StyleSheet.create({
     maxWidth: 290,
     paddingVertical: 16,
     borderRadius: 32,
+    borderWidth: 3,
+    borderColor: '#FFFFFF',
+    overflow: 'hidden',
     alignItems: 'center',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 5,
     elevation: 6,
+  },
+  actionGradient: {
+    ...StyleSheet.absoluteFillObject,
+    top: 3, left: 3, right: 3, bottom: 3,
+    borderRadius: 29,
+  },
+  rewardGradient: {
+    ...StyleSheet.absoluteFillObject,
+    top: 3, left: 3, right: 3, bottom: 3,
+    borderRadius: 29,
   },
   btnContinuarText: {
     color: '#303E8F',

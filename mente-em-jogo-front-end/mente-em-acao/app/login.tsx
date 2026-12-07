@@ -1,16 +1,18 @@
 import { API_URL } from '../config/api';
 import React, { useState, useCallback } from 'react';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { GoogleSignin, isSuccessResponse } from '@react-native-google-signin/google-signin';
 import GoogleWebSignInButton from '../components/GoogleWebSignInButton';
+import BrandLogo from '../components/BrandLogo';
 import { 
   StyleSheet, 
   Text, 
   View, 
   TextInput, 
   TouchableOpacity, 
-  SafeAreaView, 
   StatusBar, 
   Image, 
   Platform,
@@ -179,6 +181,14 @@ export default function LoginScreen() {
         style={styles.backgroundImage} 
         resizeMode="cover"
       />
+      <LinearGradient
+        colors={['rgba(48, 62, 143, 0.55)', 'rgba(74, 97, 216, 0.42)', 'rgba(224, 109, 83, 0.52)']}
+        locations={[0, 0.55, 1]}
+        start={{ x: 0.15, y: 0 }}
+        end={{ x: 0.85, y: 1 }}
+        style={StyleSheet.absoluteFillObject}
+        pointerEvents="none"
+      />
 
       <SafeAreaView style={styles.safeArea}>
         <KeyboardAvoidingView 
@@ -194,6 +204,7 @@ export default function LoginScreen() {
               
               {/* Cabeçalho */}
               <View style={styles.header}>
+                <BrandLogo size={88} />
                 <Text style={styles.title}>BEM-VINDO</Text>
                 <View style={styles.linhaSutil} />
               </View>
@@ -233,6 +244,7 @@ export default function LoginScreen() {
                   onPress={fazerLogin}
                   disabled={carregando}
                 >
+                  <LinearGradient colors={['#4A61D8', '#303E8F']} style={styles.buttonGradient} pointerEvents="none" />
                   {carregando ? (
                     <ActivityIndicator color="#FFFFFF" />
                   ) : (
@@ -359,11 +371,16 @@ const styles = StyleSheet.create({
   form: { 
     width: '100%', 
     alignItems: 'center',
+    padding: 18,
+    borderRadius: 26,
+    borderWidth: 2.5,
+    borderColor: '#BFA0FC',
+    backgroundColor: 'rgba(38, 29, 76, 0.48)',
   }, 
   input: { 
     width: '100%', 
     height: 55, 
-    borderWidth: 1.5, 
+    borderWidth: 2.5,
     borderColor: '#FFFFFF', 
     borderRadius: 30, 
     paddingHorizontal: 22, 
@@ -380,7 +397,7 @@ const styles = StyleSheet.create({
   }, 
   inputAtivo: { 
     borderColor: '#4A61D8', 
-    borderWidth: 2,
+    borderWidth: 3,
     backgroundColor: '#FFFFFF', 
   }, 
   errorText: { 
@@ -396,6 +413,9 @@ const styles = StyleSheet.create({
   }, 
   button: { 
     backgroundColor: '#4A61D8', 
+    borderWidth: 3,
+    borderColor: '#BFA0FC',
+    overflow: 'hidden',
     width: '80%', 
     maxWidth: 280,
     paddingVertical: 16, 
@@ -408,6 +428,14 @@ const styles = StyleSheet.create({
     shadowRadius: 5, 
     elevation: 8,
   }, 
+  buttonGradient: {
+    ...StyleSheet.absoluteFillObject,
+    top: 3,
+    left: 3,
+    right: 3,
+    bottom: 3,
+    borderRadius: 27,
+  },
   buttonText: { 
     color: '#FFFFFF', 
     fontSize: Math.min(responsiveFontSize(16), 18), 

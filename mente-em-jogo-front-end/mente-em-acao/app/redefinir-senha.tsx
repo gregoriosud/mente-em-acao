@@ -1,12 +1,14 @@
 import { API_URL } from '../config/api';
 import React, { useState } from 'react';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
+import BrandLogo from '../components/BrandLogo';
 import {
   ActivityIndicator,
   Image,
   KeyboardAvoidingView,
   Platform,
-  SafeAreaView,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -75,6 +77,7 @@ export default function RedefinirSenhaScreen() {
         <KeyboardAvoidingView style={styles.safeArea} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
             <View style={styles.content}>
+              <BrandLogo size={88} />
               <Text style={styles.title}>CRIAR NOVA SENHA</Text>
               <View style={styles.divider} />
               <Text style={styles.description}>Escolha uma senha com pelo menos 8 caracteres.</Text>
@@ -103,10 +106,12 @@ export default function RedefinirSenhaScreen() {
 
               {sucesso ? (
                 <TouchableOpacity style={styles.button} onPress={() => router.replace('/login')}>
+                  <LinearGradient colors={['#4A61D8', '#303E8F']} style={styles.buttonGradient} pointerEvents="none" />
                   <Text style={styles.buttonText}>IR PARA O LOGIN</Text>
                 </TouchableOpacity>
               ) : (
                 <TouchableOpacity style={styles.button} onPress={redefinirSenha} disabled={carregando}>
+                  <LinearGradient colors={['#4A61D8', '#303E8F']} style={styles.buttonGradient} pointerEvents="none" />
                   {carregando ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>SALVAR NOVA SENHA</Text>}
                 </TouchableOpacity>
               )}
@@ -127,9 +132,10 @@ const styles = StyleSheet.create({
   title: { fontSize: 28, fontWeight: '900', color: '#FFFFFF', letterSpacing: 1, textAlign: 'center' },
   divider: { height: 3, width: 140, backgroundColor: '#FFFFFF', opacity: 0.7, marginTop: 10, marginBottom: 20, borderRadius: 2 },
   description: { color: '#FFFFFF', fontSize: 15, lineHeight: 22, textAlign: 'center', marginBottom: 24 },
-  input: { width: '100%', height: 55, borderWidth: 1.5, borderColor: '#FFFFFF', borderRadius: 30, paddingHorizontal: 22, marginBottom: 14, color: '#261D4C', backgroundColor: 'rgba(255, 255, 255, 0.9)', fontSize: 16 },
+  input: { width: '100%', height: 55, borderWidth: 2.5, borderColor: '#FFFFFF', borderRadius: 30, paddingHorizontal: 22, marginBottom: 14, color: '#261D4C', backgroundColor: 'rgba(255, 255, 255, 0.9)', fontSize: 16 },
   errorText: { color: '#FFB4B4', fontSize: 14, fontWeight: '700', marginBottom: 12, textAlign: 'center' },
   successText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700', marginBottom: 12, textAlign: 'center' },
-  button: { backgroundColor: '#4A61D8', width: '80%', maxWidth: 280, paddingVertical: 16, borderRadius: 30, alignItems: 'center', marginTop: 8, elevation: 6 },
+  button: { backgroundColor: '#4A61D8', width: '80%', maxWidth: 280, paddingVertical: 16, borderRadius: 30, borderWidth: 3, borderColor: '#BFA0FC', overflow: 'hidden', alignItems: 'center', marginTop: 8, elevation: 6 },
+  buttonGradient: { ...StyleSheet.absoluteFillObject, top: 3, left: 3, right: 3, bottom: 3, borderRadius: 27 },
   buttonText: { color: '#FFFFFF', fontSize: 16, fontWeight: 'bold', letterSpacing: 1 },
 });

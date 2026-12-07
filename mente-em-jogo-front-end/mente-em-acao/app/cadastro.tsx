@@ -1,13 +1,15 @@
 import { API_URL } from '../config/api';
 import React, { useState } from 'react';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
+import BrandLogo from '../components/BrandLogo';
 import { 
   StyleSheet, 
   Text, 
   View, 
   TextInput, 
   TouchableOpacity, 
-  SafeAreaView, 
   StatusBar, 
   Image, 
   Platform, 
@@ -114,6 +116,7 @@ export default function CadastroScreen() {
               
               {/* Cabeçalho */}
               <View style={styles.header}>
+                <BrandLogo size={88} />
                 <Text style={styles.title}>CRIAR CONTA</Text>
                 <View style={styles.linhaSutil} />
               </View>
@@ -180,6 +183,7 @@ export default function CadastroScreen() {
                   onPress={fazerCadastro}
                   disabled={carregando}
                 >
+                  <LinearGradient colors={['#4A61D8', '#303E8F']} style={styles.buttonGradient} pointerEvents="none" />
                   {carregando ? (
                     <ActivityIndicator color="#FFFFFF" />
                   ) : (
@@ -267,11 +271,16 @@ const styles = StyleSheet.create({
   form: { 
     width: '100%', 
     alignItems: 'center',
+    padding: 18,
+    borderRadius: 26,
+    borderWidth: 2.5,
+    borderColor: '#BFA0FC',
+    backgroundColor: 'rgba(38, 29, 76, 0.48)',
   }, 
   input: { 
     width: '100%', 
     height: 54, 
-    borderWidth: 1.5, 
+    borderWidth: 2.5,
     borderColor: '#FFFFFF', 
     borderRadius: 28, 
     paddingHorizontal: 20, 
@@ -288,7 +297,7 @@ const styles = StyleSheet.create({
   }, 
   inputAtivo: { 
     borderColor: '#4A61D8', 
-    borderWidth: 2,
+    borderWidth: 3,
     backgroundColor: '#FFFFFF', 
   }, 
   errorText: { 
@@ -320,6 +329,9 @@ const styles = StyleSheet.create({
   }, 
   button: { 
     backgroundColor: '#4A61D8', 
+    borderWidth: 3,
+    borderColor: '#BFA0FC',
+    overflow: 'hidden',
     width: '80%', 
     maxWidth: 280,
     paddingVertical: 16, 
@@ -332,6 +344,14 @@ const styles = StyleSheet.create({
     shadowRadius: 5, 
     elevation: 8,
   }, 
+  buttonGradient: {
+    ...StyleSheet.absoluteFillObject,
+    top: 3,
+    left: 3,
+    right: 3,
+    bottom: 3,
+    borderRadius: 27,
+  },
   buttonText: { 
     color: '#FFFFFF', 
     fontSize: Math.min(responsiveFontSize(16), 18), 

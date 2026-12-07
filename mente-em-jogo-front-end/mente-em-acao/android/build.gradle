@@ -1,0 +1,36 @@
+// Top-level build file where you can add configuration options common to all sub-projects/modules.
+
+buildscript {
+  repositories {
+    google()
+    mavenCentral()
+  }
+  dependencies {
+    classpath('com.android.tools.build:gradle')
+    classpath('com.facebook.react:react-native-gradle-plugin')
+    classpath('org.jetbrains.kotlin:kotlin-gradle-plugin')
+  }
+}
+
+allprojects {
+  repositories {
+    google()
+    mavenCentral()
+    maven { url 'https://www.jitpack.io' }
+  }
+}
+
+// CMake 3.22.1 bundles Ninja 1.10.2, which does not support Windows long
+// paths. CMake 3.31.6 bundles Ninja 1.12.1 and works with LongPathsEnabled.
+subprojects { nativeProject ->
+  nativeProject.afterEvaluate {
+    def androidExtension = nativeProject.extensions.findByName('android')
+    def cmakeBuild = androidExtension?.externalNativeBuild?.cmake
+    if (cmakeBuild != null) {
+      cmakeBuild.version = '3.31.6'
+    }
+  }
+}
+
+apply plugin: "expo-root-project"
+apply plugin: "com.facebook.react.rootproject"

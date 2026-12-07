@@ -1,12 +1,13 @@
 // 1. IMPORTAÇÕES DE BIBLIOTECAS E COMPONENTES DO REACT NATIVE E EXPO
 import { API_URL } from '../config/api';
 import React, { useState, useEffect, useRef } from 'react';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import { 
   StyleSheet, 
   Text, 
   View, 
   TouchableOpacity, 
-  SafeAreaView, 
   StatusBar, 
   Animated, 
   TextInput, 
@@ -19,6 +20,7 @@ import {
 } from 'react-native';
 import { router } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import BrandLogo from '../components/BrandLogo';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const responsiveFontSize = (size: number) => Math.round(size * (SCREEN_WIDTH / 380));
@@ -526,6 +528,11 @@ export default function TerapeuticoScreen() {
 
   return (
     <View style={styles.container}>
+      <LinearGradient
+        colors={['#7C67B9', '#624F9F', '#52438F']}
+        locations={[0, 0.5, 1]}
+        style={StyleSheet.absoluteFillObject}
+      />
       <StatusBar barStyle="light-content" backgroundColor="#7C67B9" translucent={false} />
 
       <SafeAreaView style={styles.safeArea}>
@@ -539,6 +546,8 @@ export default function TerapeuticoScreen() {
           >
             <Text style={styles.btnVoltarText}>‹ Voltar</Text>
           </TouchableOpacity>
+
+          <BrandLogo size={50} />
 
           {!finalizado && (
             <View style={styles.contadorPill}>
@@ -580,6 +589,7 @@ export default function TerapeuticoScreen() {
                             activeOpacity={0.8}
                             onPress={() => iniciarTimer(desafioAtual.tempo ?? 15)}
                           >
+                            <LinearGradient colors={['#7C67B9', '#52438F']} style={styles.actionGradient} pointerEvents="none" />
                             <Text style={styles.btnAcaoText}>Iniciar Momento</Text>
                           </TouchableOpacity>
                         ) : (
@@ -603,6 +613,7 @@ export default function TerapeuticoScreen() {
                             activeOpacity={0.8}
                             onPress={iniciarRespiracao}
                           >
+                            <LinearGradient colors={['#7C67B9', '#52438F']} style={styles.actionGradient} pointerEvents="none" />
                             <Text style={styles.btnAcaoText}>Começar Respiração</Text>
                           </TouchableOpacity>
                         ) : (
@@ -611,6 +622,7 @@ export default function TerapeuticoScreen() {
                             activeOpacity={0.8}
                             onPress={pararRespiracao}
                           >
+                            <LinearGradient colors={['#E07A5F', '#9E3A24']} style={styles.actionGradient} pointerEvents="none" />
                             <Text style={styles.btnAcaoText}>Pausar</Text>
                           </TouchableOpacity>
                         )}
@@ -635,6 +647,7 @@ export default function TerapeuticoScreen() {
                           activeOpacity={0.8}
                           onPress={finalizarDesafioAtual}
                         >
+                          <LinearGradient colors={['#7C67B9', '#52438F']} style={styles.actionGradient} pointerEvents="none" />
                           <Text style={styles.btnAcaoText}>Concluir Desafio</Text>
                         </TouchableOpacity>
                       </View>
@@ -665,6 +678,7 @@ export default function TerapeuticoScreen() {
                       onPress={irParaProximaEtapa}
                       disabled={carregandoApi}
                     >
+                      <LinearGradient colors={['#7C67B9', '#52438F']} style={styles.actionGradient} pointerEvents="none" />
                       {carregandoApi ? (
                         <ActivityIndicator color="#FFFFFF" />
                       ) : (
@@ -688,6 +702,7 @@ export default function TerapeuticoScreen() {
                     activeOpacity={0.8}
                     onPress={() => router.replace('/dashboard')}
                   >
+                    <LinearGradient colors={['#7C67B9', '#52438F']} style={styles.actionGradient} pointerEvents="none" />
                     <Text style={styles.btnAcaoText}>Voltar ao Início</Text>
                   </TouchableOpacity>
                 </View>
@@ -702,13 +717,15 @@ export default function TerapeuticoScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#7C67B9' },
-  safeArea: { flex: 1 },
+  safeArea: {
+    flex: 1,
+  },
   topBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: '5%',
-    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 12) : 10,
+    paddingTop: 10,
     paddingBottom: 10,
   },
   btnVoltar: {
@@ -716,6 +733,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 20,
+    borderWidth: 2,
+    borderColor: 'rgba(255,255,255,0.65)',
   },
   btnVoltarText: { color: '#FFF', fontSize: 14, fontWeight: '700' },
   contadorPill: {
@@ -723,6 +742,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 6,
     borderRadius: 20,
+    borderWidth: 2,
+    borderColor: '#FFEAA7',
   },
   contadorTexto: { color: '#FFF', fontSize: 13, fontWeight: 'bold' },
   scrollContent: {
@@ -732,9 +753,17 @@ const styles = StyleSheet.create({
     paddingVertical: 20,
     paddingHorizontal: '6%',
   },
-  contentWrapper: { width: '100%', maxWidth: 400, alignItems: 'center', justifyContent: 'center' },
+  contentWrapper: {
+    width: '100%', maxWidth: 400, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: 'rgba(82, 67, 143, 0.34)', borderWidth: 3, borderColor: '#FFEAA7',
+    borderRadius: 30, padding: 22, shadowColor: '#FFEAA7', shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.22, shadowRadius: 14, elevation: 8,
+  },
   header: { alignItems: 'center', marginBottom: '8%', width: '100%' },
-  emojiPrincipal: { fontSize: 48, marginBottom: 8 },
+  emojiPrincipal: {
+    fontSize: 48, marginBottom: 8, padding: 12, overflow: 'hidden', borderRadius: 28,
+    borderWidth: 2.5, borderColor: 'rgba(255,234,167,0.75)', backgroundColor: 'rgba(255,234,167,0.13)',
+  },
   title: {
     fontSize: Math.min(responsiveFontSize(26), 28),
     fontWeight: 'bold',
@@ -765,12 +794,20 @@ const styles = StyleSheet.create({
     maxWidth: 290,
     paddingVertical: 16,
     borderRadius: 32,
+    borderWidth: 3,
+    borderColor: '#FFEAA7',
+    overflow: 'hidden',
     alignItems: 'center',
     shadowColor: '#36286A',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.35,
     shadowRadius: 6,
     elevation: 6,
+  },
+  actionGradient: {
+    ...StyleSheet.absoluteFillObject,
+    top: 3, left: 3, right: 3, bottom: 3,
+    borderRadius: 29,
   },
   btnAcaoText: { color: '#FFFFFF', fontSize: Math.min(responsiveFontSize(16), 18), fontWeight: 'bold' },
   btnPular: {
@@ -789,8 +826,13 @@ const styles = StyleSheet.create({
     height: 120,
     borderRadius: 60,
     backgroundColor: 'rgba(255, 255, 255, 0.22)',
-    borderWidth: 2,
-    borderColor: '#FFFFFF',
+    borderWidth: 3,
+    borderColor: '#FFEAA7',
+    shadowColor: '#FFEAA7',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.5,
+    shadowRadius: 16,
+    elevation: 8,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,
@@ -808,10 +850,13 @@ const styles = StyleSheet.create({
     maxWidth: 320,
     textAlignVertical: 'top',
     marginBottom: 25,
-    borderWidth: 1,
+    borderWidth: 2,
     borderColor: 'rgba(255,255,255,0.3)',
   },
-  mensagemPositivaBox: { alignItems: 'center', width: '100%' },
+  mensagemPositivaBox: {
+    alignItems: 'center', width: '100%', padding: 18, borderRadius: 24,
+    borderWidth: 2.5, borderColor: 'rgba(255,234,167,0.7)', backgroundColor: 'rgba(255,255,255,0.08)',
+  },
   mensagemEmoji: { fontSize: 48, marginBottom: 10 },
   mensagemTitulo: {
     fontSize: Math.min(responsiveFontSize(26), 28),

@@ -1,19 +1,20 @@
 import { API_URL } from '../config/api';
 import React, { useState, useCallback } from 'react';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { 
   StyleSheet, 
   Text, 
   View, 
   TouchableOpacity, 
-  SafeAreaView, 
   StatusBar, 
   Image, 
-  Platform,
   ScrollView,
   Dimensions
 } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { LinearGradient } from 'expo-linear-gradient';
+import BrandLogo from '../components/BrandLogo';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const responsiveFontSize = (size: number) => Math.round(size * (SCREEN_WIDTH / 380));
@@ -114,7 +115,6 @@ export default function DashboardScreen() {
         style={styles.backgroundImage} 
         resizeMode="cover"
       />
-
       <SafeAreaView style={styles.safeArea}>
         {/* BOTÃO DE SAIR NO TOPO QUANDO LOGADO */}
         <View style={styles.topBar}>
@@ -135,6 +135,7 @@ export default function DashboardScreen() {
           <View style={styles.content}>
             {/* CABEÇALHO COM SAUDAÇÃO E ENERGIA */}
             <View style={styles.header}>
+              <BrandLogo size={96} />
               <Text style={styles.saudacao}>Olá, {nomeUsuario}!</Text>
               <Text style={styles.subsaudacao}>Sua jornada te espera.</Text>
 
@@ -195,6 +196,7 @@ export default function DashboardScreen() {
                 activeOpacity={0.8}
                 onPress={() => router.push('/login')}
               >
+                <LinearGradient colors={['#4A61D8', '#303E8F']} style={styles.buttonGradient} pointerEvents="none" />
                 <Text style={styles.btnLoginText}>Fazer Login</Text>
               </TouchableOpacity>
             )}
@@ -226,7 +228,7 @@ const styles = StyleSheet.create({
     width: '100%',
     alignItems: 'flex-end',
     paddingHorizontal: '6%',
-    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 12) : 10,
+    paddingTop: 10,
     paddingBottom: 4,
   },
   btnSair: {
@@ -234,6 +236,8 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 14,
     borderRadius: 16,
+    borderWidth: 2,
+    borderColor: 'rgba(255, 255, 255, 0.55)',
   },
   btnSairText: {
     color: '#FFFFFF',
@@ -277,8 +281,13 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     paddingHorizontal: 16,
     borderRadius: 22,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 215, 0, 0.4)',
+    borderWidth: 2,
+    borderColor: '#FFD700',
+    shadowColor: '#FFD700',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
+    elevation: 5,
   },
   raioIconeContainer: {
     backgroundColor: '#FFD700',
@@ -310,13 +319,14 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     paddingHorizontal: 18,
     borderRadius: 22,
-    borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.4)',
+    borderWidth: 3,
+    borderColor: 'rgba(255, 215, 0, 0.75)',
+    minHeight: 86,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.2,
     shadowRadius: 5,
-    elevation: 5,
+    elevation: 7,
   },
   cardIcone: {
     fontSize: 32,
@@ -337,6 +347,9 @@ const styles = StyleSheet.create({
   },
   btnLogin: {
     backgroundColor: '#4A61D8',
+    borderWidth: 3,
+    borderColor: '#FFD700',
+    overflow: 'hidden',
     paddingVertical: 15,
     borderRadius: 28,
     width: '80%',
@@ -346,7 +359,15 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 5,
-    elevation: 6,
+    elevation: 8,
+  },
+  buttonGradient: {
+    ...StyleSheet.absoluteFillObject,
+    top: 3,
+    left: 3,
+    right: 3,
+    bottom: 3,
+    borderRadius: 25,
   },
   btnLoginText: {
     color: '#FFFFFF',

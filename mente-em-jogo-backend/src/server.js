@@ -1,4 +1,8 @@
-require("dotenv").config();
+const path = require("path");
+
+// Use the backend's .env even when the server is launched from another folder
+// (for example, by VS Code Code Runner).
+require("dotenv").config({ path: path.resolve(__dirname, "../.env") });
 
 const app = require("./app");
 const sequelize = require("./config/database");

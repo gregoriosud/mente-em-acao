@@ -1,0 +1,17 @@
+/.g/
+/.android-user-home/
+# Dependencies and generated build output
+**/node_modules/
+**/.expo/
+**/android/.gradle/
+**/android/.cxx/
+**/android/build/
+**/android/app/build/
+**/ios/Pods/
+**/ios/build/
+
+# Local secrets and signing material
+**/.env
+**/.env.*
+!**/.env.example
+**/*.keystore

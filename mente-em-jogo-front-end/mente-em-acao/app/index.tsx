@@ -1,53 +1,51 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useRouter } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Animated } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import BrandLogo from '../components/BrandLogo';
 import { 
   StyleSheet, 
   Text, 
   View, 
   TouchableOpacity, 
-  SafeAreaView, 
-  StatusBar, 
-  Image,
-  Dimensions
+  StatusBar
 } from 'react-native';
-
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-// Calcula o tamanho da fonte proporcional à largura do aparelho
-const responsiveTitle = Math.min(Math.max(SCREEN_WIDTH * 0.082, 24), 36);
 
 export default function HomeTabScreen() {
   const router = useRouter();
+  const entrada = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const animation = Animated.spring(entrada, { toValue: 1, friction: 7, tension: 45, useNativeDriver: true });
+    animation.start();
+    return () => animation.stop();
+  }, [entrada]);
 
   return (
     <View style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
       
-      {/* Gradiente de fundo base */}
       <LinearGradient
-        colors={['#927BE9', '#BFA0FC', '#D7C2FF']}
+        colors={['#303E8F', '#4A61D8', '#7C67B9', '#E06D53']}
+        locations={[0, 0.38, 0.72, 1]}
+        start={{ x: 0.1, y: 0 }}
+        end={{ x: 0.9, y: 1 }}
         style={StyleSheet.absoluteFillObject}
       />
 
-      {/* Imagem de fundo */}
-      <Image
-        source={require('../assets/images/inicial.1.png')}
-        style={styles.backgroundImage}
-        resizeMode="cover"
-      />
-
       <SafeAreaView style={styles.safeArea}>
-        <View style={styles.content}>
+        <Animated.View style={[styles.content, {
+          opacity: entrada,
+          transform: [
+            { translateY: entrada.interpolate({ inputRange: [0, 1], outputRange: [20, 0] }) },
+            { scale: entrada.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] }) },
+          ],
+        }]}>
           
           {/* Bloco de Texto */}
           <View style={styles.header}>
-            <View style={styles.titleContainer}>
-              <Text style={[styles.title, { fontSize: responsiveTitle }]}>
-                MENTE <Text style={styles.titleSmall}>EM</Text> JOGO
-              </Text>
-            </View>
-            
-            <View style={styles.linhaSutil} />
+            <BrandLogo size={176} />
             
             <Text style={styles.subtitle}>
               Desafios diários para{'\n'}pensar, sentir e criar.
@@ -60,10 +58,11 @@ export default function HomeTabScreen() {
             activeOpacity={0.8}
             onPress={() => router.push('/dashboard')}
           >
+            <LinearGradient colors={['#4E6AF3', '#303E8F']} style={styles.buttonGradient} pointerEvents="none" />
             <Text style={styles.buttonText}>Começar</Text>
           </TouchableOpacity>
 
-        </View>
+        </Animated.View>
       </SafeAreaView>
     </View>
   );
@@ -75,6 +74,8 @@ const styles = StyleSheet.create({
   },
   safeArea: {
     flex: 1,
+    paddingHorizontal: 8,
+    paddingVertical: 8,
   },
   backgroundImage: {
     position: 'absolute',
@@ -96,34 +97,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     width: '100%',
     marginBottom: 40,
-  },
-  titleContainer: {
-    width: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: {
-    fontWeight: '900',
-    color: '#FFFFFF',
-    letterSpacing: 1.2,
-    textShadowColor: 'rgba(0, 0, 0, 0.15)',
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 6,
-    textAlign: 'center',
-  },
-  titleSmall: {
-    fontWeight: '700',
-    opacity: 0.9,
-  },
-  linhaSutil: {
-    height: 2.5,
-    width: '55%',
-    maxWidth: 220,
-    backgroundColor: '#FFFFFF',
-    opacity: 0.5,
-    marginTop: 14,
-    marginBottom: 16,
-    borderRadius: 2,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
   },
   subtitle: {
     fontSize: 18,
@@ -135,6 +110,7 @@ const styles = StyleSheet.create({
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 4,
     paddingHorizontal: 15,
+    marginTop: 16,
   },
   button: {
     backgroundColor: '#4E6AF3',
@@ -142,12 +118,23 @@ const styles = StyleSheet.create({
     width: '75%',
     maxWidth: 260,
     borderRadius: 30,
+    borderWidth: 3,
+    borderColor: '#FFEAA7',
+    overflow: 'hidden',
     alignItems: 'center',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 5,
     elevation: 8,
+  },
+  buttonGradient: {
+    ...StyleSheet.absoluteFillObject,
+    top: 3,
+    left: 3,
+    right: 3,
+    bottom: 3,
+    borderRadius: 27,
   },
   buttonText: {
     color: '#FFFFFF',
