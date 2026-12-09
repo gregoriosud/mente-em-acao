@@ -40,6 +40,27 @@ const Usuario = sequelize.define(
       allowNull: true,
       field: "reset_password_expires_at",
     },
+    loginOtpChallengeHash: {
+      type: DataTypes.STRING(64),
+      allowNull: true,
+      field: "login_otp_challenge_hash",
+    },
+    loginOtpHash: {
+      type: DataTypes.STRING(64),
+      allowNull: true,
+      field: "login_otp_hash",
+    },
+    loginOtpExpiresAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: "login_otp_expires_at",
+    },
+    loginOtpAttempts: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      defaultValue: 0,
+      field: "login_otp_attempts",
+    },
     googleSub: {
       type: DataTypes.STRING,
       allowNull: true,

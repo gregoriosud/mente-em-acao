@@ -15,3 +15,6 @@
 **/.env.*
 !**/.env.example
 **/*.keystore
+
+# Uploaded user files
+mente-em-jogo-backend/uploads/

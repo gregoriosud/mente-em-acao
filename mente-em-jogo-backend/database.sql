@@ -15,12 +15,18 @@ CREATE TABLE IF NOT EXISTS "Tb_Usuario" (
   senha VARCHAR(255),
   reset_password_token_hash VARCHAR(64),
   reset_password_expires_at TIMESTAMP WITH TIME ZONE,
+  login_otp_challenge_hash VARCHAR(64),
+  login_otp_hash VARCHAR(64),
+  login_otp_expires_at TIMESTAMP WITH TIME ZONE,
+  login_otp_attempts INTEGER NOT NULL DEFAULT 0,
   google_sub VARCHAR(255) UNIQUE,
   foto VARCHAR(255),
   tipo_usuario INTEGER DEFAULT 2,
   pontos INTEGER DEFAULT 0,
   created_at TIMESTAMP WITH TIME ZONE NOT NULL,
-  updated_at TIMESTAMP WITH TIME ZONE NOT NULL
+  updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
+  CONSTRAINT "Tb_Usuario_login_otp_challenge_hash_unique"
+    UNIQUE (login_otp_challenge_hash)
 );
 
 CREATE TABLE IF NOT EXISTS desafios_memoria (

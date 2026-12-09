@@ -7,6 +7,7 @@ const upload = require("../config/multer");
 // Rotas públicas (Cadastro e Login)
 router.post("/", upload.single("foto"), usuarioController.criar);
 router.post("/login", usuarioController.login);
+router.post("/verificar-codigo-login", usuarioController.verificarCodigoLogin);
 router.post("/google", usuarioController.loginGoogle);
 router.post("/solicitar-redefinicao-senha", usuarioController.solicitarRedefinicaoSenha);
 router.post("/redefinir-senha", usuarioController.redefinirSenha);

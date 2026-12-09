@@ -22,6 +22,11 @@ async function iniciarServidor() {
     await sequelize.query('CREATE UNIQUE INDEX IF NOT EXISTS "Tb_Usuario_google_sub_unique" ON "Tb_Usuario" (google_sub)');
     await sequelize.query('ALTER TABLE "Tb_Usuario" ADD COLUMN IF NOT EXISTS reset_password_token_hash VARCHAR(64)');
     await sequelize.query('ALTER TABLE "Tb_Usuario" ADD COLUMN IF NOT EXISTS reset_password_expires_at TIMESTAMP WITH TIME ZONE');
+    await sequelize.query('ALTER TABLE "Tb_Usuario" ADD COLUMN IF NOT EXISTS login_otp_challenge_hash VARCHAR(64)');
+    await sequelize.query('ALTER TABLE "Tb_Usuario" ADD COLUMN IF NOT EXISTS login_otp_hash VARCHAR(64)');
+    await sequelize.query('ALTER TABLE "Tb_Usuario" ADD COLUMN IF NOT EXISTS login_otp_expires_at TIMESTAMP WITH TIME ZONE');
+    await sequelize.query('ALTER TABLE "Tb_Usuario" ADD COLUMN IF NOT EXISTS login_otp_attempts INTEGER NOT NULL DEFAULT 0');
+    await sequelize.query('CREATE UNIQUE INDEX IF NOT EXISTS "Tb_Usuario_login_otp_challenge_hash_unique" ON "Tb_Usuario" (login_otp_challenge_hash)');
     console.log("Banco de dados sincronizado e conectado com sucesso!");
 
     app.listen(PORT, "0.0.0.0", () => {

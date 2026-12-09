@@ -38,6 +38,9 @@ if (Platform.OS !== 'web') {
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
+  const [challengeToken, setChallengeToken] = useState('');
+  const [codigo, setCodigo] = useState('');
+  const [codigoRequerido, setCodigoRequerido] = useState(false);
   const [campoAtivo, setCampoAtivo] = useState('');
   const [erroMsg, setErroMsg] = useState('');
   const [carregando, setCarregando] = useState(false);
@@ -46,6 +49,9 @@ export default function LoginScreen() {
     useCallback(() => { 
       setEmail(''); 
       setSenha(''); 
+      setChallengeToken('');
+      setCodigo('');
+      setCodigoRequerido(false);
       setErroMsg(''); 
       setCarregando(false);
     }, [])
@@ -85,6 +91,51 @@ export default function LoginScreen() {
         return;
       }
 
+      if (!dados.codigoEnviado || typeof dados.challengeToken !== 'string') {
+        setErroMsg('O servidor não confirmou o envio do código de acesso.');
+        setCarregando(false);
+        return;
+      }
+
+      setChallengeToken(dados.challengeToken);
+      setCodigoRequerido(true);
+      setSenha('');
+      setErroMsg('');
+      setCarregando(false);
+    } catch (error) { 
+      console.error('Erro na conexão com o servidor:', error);
+      setErroMsg('Falha ao conectar com o servidor backend.'); 
+      setCarregando(false);
+    }
+  };
+
+  const verificarCodigoLogin = async () => {
+    setErroMsg('');
+    if (!/^\d{6}$/.test(codigo)) {
+      setErroMsg('Digite o código de seis dígitos enviado por e-mail.');
+      return;
+    }
+
+    try {
+      setCarregando(true);
+      const resposta = await fetch(`${API_URL}/usuarios/verificar-codigo-login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ challengeToken, codigo }),
+      });
+      const dados = await resposta.json();
+
+      if (!resposta.ok) {
+        setErroMsg(dados.erro || 'Não foi possível validar o código.');
+        setCarregando(false);
+        return;
+      }
+      if (!dados.token || !dados.usuario) {
+        setErroMsg('A resposta do servidor não contém os dados de sessão esperados.');
+        setCarregando(false);
+        return;
+      }
+
       // Salva o Token JWT e a conta do Usuário no dispositivo
       await AsyncStorage.setItem('@token_jwt', dados.token);
       await AsyncStorage.setItem('@conta_usuario', JSON.stringify(dados.usuario));
@@ -96,10 +147,17 @@ export default function LoginScreen() {
       router.push({ pathname: '/dashboard', params: { atualiza: Date.now() } });
 
     } catch (error) { 
-      console.error('Erro na conexão com o servidor:', error);
-      setErroMsg('Falha ao conectar com o servidor backend.'); 
+      console.error('Erro ao verificar o código de login:', error);
+      setErroMsg('Falha ao verificar o código. Tente novamente.'); 
       setCarregando(false);
     }
+  };
+
+  const voltarParaLogin = () => {
+    setCodigoRequerido(false);
+    setChallengeToken('');
+    setCodigo('');
+    setErroMsg('');
   };
 
   const autenticarTokenGoogle = async (idToken: string) => {
@@ -211,28 +269,50 @@ export default function LoginScreen() {
 
               {/* Formulário */}
               <View style={styles.form}>
-                <TextInput 
-                  style={[styles.input, campoAtivo === 'email' && styles.inputAtivo]} 
-                  placeholder="E-mail" 
-                  placeholderTextColor="#7C73A8" 
-                  keyboardType="email-address" 
-                  autoCapitalize="none" 
-                  value={email} 
-                  onChangeText={setEmail} 
-                  onFocus={() => setCampoAtivo('email')} 
-                  onBlur={() => setCampoAtivo('')} 
-                />
-                
-                <TextInput 
-                  style={[styles.input, campoAtivo === 'senha' && styles.inputAtivo]} 
-                  placeholder="Senha" 
-                  placeholderTextColor="#7C73A8" 
-                  secureTextEntry 
-                  value={senha} 
-                  onChangeText={setSenha} 
-                  onFocus={() => setCampoAtivo('senha')} 
-                  onBlur={() => setCampoAtivo('')} 
-                />
+                {codigoRequerido ? (
+                  <>
+                    <Text style={styles.codigoInfo}>
+                      Enviamos um código de 6 dígitos para {email}.
+                    </Text>
+                    <TextInput
+                      style={[styles.input, campoAtivo === 'codigo' && styles.inputAtivo]}
+                      placeholder="Código de acesso"
+                      placeholderTextColor="#7C73A8"
+                      keyboardType="number-pad"
+                      maxLength={6}
+                      value={codigo}
+                      onChangeText={(valor) => setCodigo(valor.replace(/\D/g, '').slice(0, 6))}
+                      onFocus={() => setCampoAtivo('codigo')}
+                      onBlur={() => setCampoAtivo('')}
+                      accessibilityLabel="Código de acesso de seis dígitos"
+                    />
+                  </>
+                ) : (
+                  <>
+                    <TextInput 
+                      style={[styles.input, campoAtivo === 'email' && styles.inputAtivo]} 
+                      placeholder="E-mail" 
+                      placeholderTextColor="#7C73A8" 
+                      keyboardType="email-address" 
+                      autoCapitalize="none" 
+                      value={email} 
+                      onChangeText={setEmail} 
+                      onFocus={() => setCampoAtivo('email')} 
+                      onBlur={() => setCampoAtivo('')} 
+                    />
+                    
+                    <TextInput 
+                      style={[styles.input, campoAtivo === 'senha' && styles.inputAtivo]} 
+                      placeholder="Senha" 
+                      placeholderTextColor="#7C73A8" 
+                      secureTextEntry 
+                      value={senha} 
+                      onChangeText={setSenha} 
+                      onFocus={() => setCampoAtivo('senha')} 
+                      onBlur={() => setCampoAtivo('')} 
+                    />
+                  </>
+                )}
                 
                 {erroMsg !== '' && (
                   <Text style={styles.errorText}>{erroMsg}</Text>
@@ -241,63 +321,79 @@ export default function LoginScreen() {
                 <TouchableOpacity 
                   style={styles.button} 
                   activeOpacity={0.8}
-                  onPress={fazerLogin}
+                  onPress={codigoRequerido ? verificarCodigoLogin : fazerLogin}
                   disabled={carregando}
                 >
                   <LinearGradient colors={['#4A61D8', '#303E8F']} style={styles.buttonGradient} pointerEvents="none" />
                   {carregando ? (
                     <ActivityIndicator color="#FFFFFF" />
                   ) : (
-                    <Text style={styles.buttonText}>ENTRAR</Text>
+                    <Text style={styles.buttonText}>
+                      {codigoRequerido ? 'VERIFICAR CÓDIGO' : 'ENTRAR'}
+                    </Text>
                   )}
                 </TouchableOpacity>
 
-                <TouchableOpacity
-                  style={styles.forgotPassword}
-                  activeOpacity={0.7}
-                  onPress={() => router.push('/esqueci-senha')}
-                >
-                  <Text style={styles.forgotPasswordText}>Esqueceu a senha?</Text>
-                </TouchableOpacity>
-
-                <View style={styles.divisorGoogle}>
-                  <View style={styles.linhaDivisor} />
-                  <Text style={styles.textoDivisor}>OU</Text>
-                  <View style={styles.linhaDivisor} />
-                </View>
-
-                {Platform.OS === 'web' ? (
-                  <GoogleWebSignInButton
-                    onCredential={fazerLoginComGoogleWeb}
-                    onError={setErroMsg}
-                    disabled={carregando}
-                  />
-                ) : (
+                {codigoRequerido ? (
                   <TouchableOpacity
-                    style={styles.googleButton}
-                    activeOpacity={0.8}
-                    onPress={fazerLoginComGoogle}
-                    disabled={carregando}
-                    accessibilityRole="button"
-                    accessibilityLabel="Entrar com Google"
+                    style={styles.forgotPassword}
+                    activeOpacity={0.7}
+                    onPress={voltarParaLogin}
                   >
-                    {carregando ? (
-                      <ActivityIndicator color="#4285F4" />
-                    ) : (
-                      <>
-                        <Text style={styles.googleMark}>G</Text>
-                        <Text style={styles.googleButtonText}>Continuar com Google</Text>
-                      </>
-                    )}
+                    <Text style={styles.forgotPasswordText}>Voltar para o login</Text>
                   </TouchableOpacity>
+                ) : (
+                  <>
+                    <TouchableOpacity
+                      style={styles.forgotPassword}
+                      activeOpacity={0.7}
+                      onPress={() => router.push('/esqueci-senha')}
+                    >
+                      <Text style={styles.forgotPasswordText}>Esqueceu a senha?</Text>
+                    </TouchableOpacity>
+
+                    <View style={styles.divisorGoogle}>
+                      <View style={styles.linhaDivisor} />
+                      <Text style={styles.textoDivisor}>OU</Text>
+                      <View style={styles.linhaDivisor} />
+                    </View>
+
+                    {Platform.OS === 'web' ? (
+                      <GoogleWebSignInButton
+                        onCredential={fazerLoginComGoogleWeb}
+                        onError={setErroMsg}
+                        disabled={carregando}
+                      />
+                    ) : (
+                      <TouchableOpacity
+                        style={styles.googleButton}
+                        activeOpacity={0.8}
+                        onPress={fazerLoginComGoogle}
+                        disabled={carregando}
+                        accessibilityRole="button"
+                        accessibilityLabel="Entrar com Google"
+                      >
+                        {carregando ? (
+                          <ActivityIndicator color="#4285F4" />
+                        ) : (
+                          <>
+                            <Text style={styles.googleMark}>G</Text>
+                            <Text style={styles.googleButtonText}>Continuar com Google</Text>
+                          </>
+                        )}
+                      </TouchableOpacity>
+                    )}
+                  </>
                 )}
                 
-                <View style={styles.registerContainer}>
-                  <Text style={styles.registerText}>Não tem uma conta?</Text>
-                  <TouchableOpacity onPress={() => router.push('/cadastro')}>
-                    <Text style={styles.registerLink}>Cadastre-se</Text>
-                  </TouchableOpacity>
-                </View>
+                {!codigoRequerido && (
+                  <View style={styles.registerContainer}>
+                    <Text style={styles.registerText}>Não tem uma conta?</Text>
+                    <TouchableOpacity onPress={() => router.push('/cadastro')}>
+                      <Text style={styles.registerLink}>Cadastre-se</Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
 
                 <TouchableOpacity 
                   style={styles.btnVoltar} 
@@ -400,6 +496,14 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     backgroundColor: '#FFFFFF', 
   }, 
+  codigoInfo: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '600',
+    lineHeight: 20,
+    marginBottom: 14,
+    textAlign: 'center',
+  },
   errorText: { 
     color: '#FF6B6B', 
     fontSize: 14, 

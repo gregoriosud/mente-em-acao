@@ -4,12 +4,48 @@ const { Usuario } = require("../models");
 const bcrypt = require("bcryptjs");
 // Importa o jsonwebtoken para gerar tokens de autenticação (JWT)
 const jwt = require("jsonwebtoken");
-const { createHash, randomBytes } = require("crypto");
+const { createHash, randomBytes, randomInt } = require("crypto");
 const { Op } = require("sequelize");
 const { OAuth2Client } = require("google-auth-library");
-const { criarTransportadorEmail, enviarEmailRedefinicao } = require("../services/emailService");
+const {
+  criarTransportadorEmail,
+  enviarEmailRedefinicao,
+  enviarEmailCodigoLogin,
+} = require("../services/emailService");
 
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+const LOGIN_OTP_TTL_MS = 10 * 60 * 1000;
+const LOGIN_OTP_MAX_ATTEMPTS = 5;
+
+const CAMPOS_PRIVADOS_USUARIO = [
+  "senha",
+  "resetPasswordTokenHash",
+  "resetPasswordExpiresAt",
+  "loginOtpChallengeHash",
+  "loginOtpHash",
+  "loginOtpExpiresAt",
+  "loginOtpAttempts",
+];
+
+function criarDadosSessao(usuario) {
+  const token = jwt.sign(
+    { id: usuario.id, tipoUsuario: usuario.tipoUsuario },
+    process.env.JWT_SECRET || "mente_em_jogo_secret_key_2026",
+    { expiresIn: "7d" }
+  );
+  const usuarioSemSenha = usuario.toJSON();
+  CAMPOS_PRIVADOS_USUARIO.forEach((campo) => delete usuarioSemSenha[campo]);
+  return { usuario: usuarioSemSenha, token };
+}
+
+function limparCodigoLogin() {
+  return {
+    loginOtpChallengeHash: null,
+    loginOtpHash: null,
+    loginOtpExpiresAt: null,
+    loginOtpAttempts: 0,
+  };
+}
 
 module.exports = {
   // 1. CRIAR / CADASTRAR NOVO USUÁRIO
@@ -40,7 +76,7 @@ module.exports = {
 
       // Converte o objeto do Sequelize em JSON e remove a senha antes de retornar ao front-end
       const usuarioSemSenha = usuario.toJSON();
-      delete usuarioSemSenha.senha;
+      CAMPOS_PRIVADOS_USUARIO.forEach((campo) => delete usuarioSemSenha[campo]);
 
       // Retorna status 201 (Criado) com os dados do usuário (sem a senha)
       return res.status(201).json(usuarioSemSenha);
@@ -49,40 +85,130 @@ module.exports = {
     }
   },
 
-  // 2. REALIZAR LOGIN
+  // 2. VALIDAR SENHA E ENVIAR CÓDIGO DE LOGIN
   async login(req, res) {
     try {
-      const { email, senha } = req.body;
+      const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+      const senha = typeof req.body?.senha === "string" ? req.body.senha : "";
+
+      if (!email || !senha) {
+        return res.status(400).json({ erro: "Informe o e-mail e a senha." });
+      }
 
       // Busca o usuário no banco pelo e-mail informado
       const usuario = await Usuario.findOne({ where: { email } });
-      if (!usuario) {
-        return res.status(404).json({ erro: "Usuário não encontrado." });
-      }
-
       // Compara a senha digitada com o hash encriptado salvo no banco de dados
-      const senhaValida = usuario.senha
+      const senhaValida = usuario?.senha
         ? await bcrypt.compare(senha, usuario.senha)
         : false;
-      if (!senhaValida) {
-        return res.status(401).json({ erro: "Senha incorreta." });
+      if (!usuario || !senhaValida) {
+        return res.status(401).json({ erro: "E-mail ou senha inválidos." });
       }
 
-      // Gera um Token JWT contendo o ID e o tipo do usuário, válido por 7 dias
-      const token = jwt.sign(
-        { id: usuario.id, tipoUsuario: usuario.tipoUsuario },
-        process.env.JWT_SECRET || "mente_em_jogo_secret_key_2026",
-        { expiresIn: "7d" }
-      );
+      let transportador;
+      try {
+        transportador = criarTransportadorEmail();
+      } catch (erroEmail) {
+        if (erroEmail.code === "EMAIL_NOT_CONFIGURED") {
+          return res.status(503).json({ erro: "O envio de e-mail não está configurado no servidor." });
+        }
+        throw erroEmail;
+      }
 
-      // Remove a senha do objeto de resposta por segurança
-      const usuarioSemSenha = usuario.toJSON();
-      delete usuarioSemSenha.senha;
+      const codigo = randomInt(0, 1000000).toString().padStart(6, "0");
+      const challengeToken = randomBytes(32).toString("hex");
+      const challengeHash = createHash("sha256").update(challengeToken).digest("hex");
+      await usuario.update({
+        loginOtpChallengeHash: challengeHash,
+        loginOtpHash: await bcrypt.hash(codigo, 10),
+        loginOtpExpiresAt: new Date(Date.now() + LOGIN_OTP_TTL_MS),
+        loginOtpAttempts: 0,
+      });
 
-      // Retorna o token de acesso e os dados do usuário logado
-      return res.json({ usuario: usuarioSemSenha, token });
+      try {
+        await enviarEmailCodigoLogin(transportador, usuario.email, codigo);
+      } catch (erroEnvio) {
+        try {
+          await Usuario.update(limparCodigoLogin(), {
+            where: { id: usuario.id, loginOtpChallengeHash: challengeHash },
+          });
+        } catch (erroLimpeza) {
+          console.error("Não foi possível invalidar o código após falha no envio do e-mail:", erroLimpeza);
+        }
+        if (erroEnvio.code === "EMAIL_NOT_CONFIGURED") {
+          return res.status(503).json({ erro: "O envio de e-mail não está configurado no servidor." });
+        }
+        throw erroEnvio;
+      }
+
+      return res.json({
+        codigoEnviado: true,
+        challengeToken,
+        mensagem: "Enviamos um código de acesso para o seu e-mail.",
+      });
     } catch (erro) {
-      return res.status(500).json({ erro: "Erro ao realizar login: " + erro.message });
+      console.error("Erro ao iniciar login:", erro);
+      return res.status(500).json({ erro: "Não foi possível iniciar o login." });
+    }
+  },
+
+  async verificarCodigoLogin(req, res) {
+    const { challengeToken, codigo } = req.body || {};
+    if (
+      typeof challengeToken !== "string" ||
+      !/^[a-f0-9]{64}$/.test(challengeToken) ||
+      typeof codigo !== "string" ||
+      !/^\d{6}$/.test(codigo)
+    ) {
+      return res.status(400).json({ erro: "Informe o código de seis dígitos enviado por e-mail." });
+    }
+
+    try {
+      const challengeHash = createHash("sha256").update(challengeToken).digest("hex");
+      const resultado = await Usuario.sequelize.transaction(async (transaction) => {
+        const usuario = await Usuario.findOne({
+          where: { loginOtpChallengeHash: challengeHash },
+          transaction,
+          lock: transaction.LOCK.UPDATE,
+        });
+
+        if (!usuario) return null;
+
+        const expirado =
+          !usuario.loginOtpExpiresAt ||
+          new Date(usuario.loginOtpExpiresAt).getTime() <= Date.now();
+        if (expirado || usuario.loginOtpAttempts >= LOGIN_OTP_MAX_ATTEMPTS) {
+          await usuario.update(limparCodigoLogin(), { transaction });
+          return null;
+        }
+
+        const codigoValido = usuario.loginOtpHash
+          ? await bcrypt.compare(codigo, usuario.loginOtpHash)
+          : false;
+
+        if (!codigoValido) {
+          const tentativas = usuario.loginOtpAttempts + 1;
+          await usuario.update(
+            tentativas >= LOGIN_OTP_MAX_ATTEMPTS
+              ? limparCodigoLogin()
+              : { loginOtpAttempts: tentativas },
+            { transaction }
+          );
+          return null;
+        }
+
+        await usuario.update(limparCodigoLogin(), { transaction });
+        return usuario;
+      });
+
+      if (!resultado) {
+        return res.status(401).json({ erro: "Código inválido ou expirado. Faça login novamente." });
+      }
+
+      return res.json(criarDadosSessao(resultado));
+    } catch (erro) {
+      console.error("Erro ao verificar código de login:", erro);
+      return res.status(500).json({ erro: "Não foi possível verificar o código de login." });
     }
   },
 
@@ -283,16 +409,7 @@ module.exports = {
         }
       }
 
-      const token = jwt.sign(
-        { id: usuario.id, tipoUsuario: usuario.tipoUsuario },
-        process.env.JWT_SECRET || "mente_em_jogo_secret_key_2026",
-        { expiresIn: "7d" }
-      );
-
-      const usuarioSemSenha = usuario.toJSON();
-      delete usuarioSemSenha.senha;
-
-      return res.json({ usuario: usuarioSemSenha, token });
+      return res.json(criarDadosSessao(usuario));
     } catch (erro) {
       return res.status(500).json({ erro: "Erro interno ao realizar login com Google." });
     }
@@ -303,7 +420,7 @@ module.exports = {
     try {
       // Busca todos os registros, mas oculta o campo "senha" de todos eles por segurança
       const usuarios = await Usuario.findAll({
-        attributes: { exclude: ["senha"] },
+        attributes: { exclude: CAMPOS_PRIVADOS_USUARIO },
       });
       return res.json(usuarios);
     } catch (erro) {
@@ -316,7 +433,7 @@ module.exports = {
     try {
       const { id } = req.params;
       const usuario = await Usuario.findByPk(id, {
-        attributes: { exclude: ["senha"] },
+        attributes: { exclude: CAMPOS_PRIVADOS_USUARIO },
       });
 
       if (!usuario) {
@@ -359,7 +476,7 @@ module.exports = {
 
       // Remove a senha antes de retornar o objeto atualizado
       const usuarioSemSenha = usuario.toJSON();
-      delete usuarioSemSenha.senha;
+      CAMPOS_PRIVADOS_USUARIO.forEach((campo) => delete usuarioSemSenha[campo]);
 
       return res.json(usuarioSemSenha);
     } catch (erro) {

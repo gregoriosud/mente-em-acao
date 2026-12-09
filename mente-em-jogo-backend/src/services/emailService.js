@@ -47,4 +47,14 @@ async function enviarEmailRedefinicao(transportador, email, webLink, mobileLink)
   });
 }
 
-module.exports = { criarTransportadorEmail, enviarEmailRedefinicao };
+async function enviarEmailCodigoLogin(transportador, email, codigo) {
+  await transportador.sendMail({
+    from: process.env.SMTP_FROM,
+    to: email,
+    subject: "Código de acesso - Mente em Ação",
+    text: `Seu código de acesso é ${codigo}. Ele expira em 10 minutos. Se você não tentou entrar, ignore este e-mail.`,
+    html: `<p>Use este código para concluir seu login:</p><p style="font-size:28px;font-weight:bold;letter-spacing:6px">${codigo}</p><p>O código expira em 10 minutos. Se você não tentou entrar, ignore este e-mail.</p>`,
+  });
+}
+
+module.exports = { criarTransportadorEmail, enviarEmailRedefinicao, enviarEmailCodigoLogin };

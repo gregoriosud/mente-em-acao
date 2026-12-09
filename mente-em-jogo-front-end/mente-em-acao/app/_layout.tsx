@@ -13,7 +13,6 @@ export default function RootLayout() {
         <Stack.Screen name="cadastro" />
         <Stack.Screen name="esqueci-senha" />
         <Stack.Screen name="redefinir-senha" />
-        <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
       </Stack>
       <AvatarGlobal />
       <StatusBar style="light" />
